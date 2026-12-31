@@ -55,6 +55,32 @@ mv ~/.pifran ~/.iria
 - **Interrupted calls:** if a session is cut in the middle of a tool call that may change something, the model is told it may have happened and to check before repeating it.
 - **Questions:** the `question` tool lets the model ask with choices or a typed answer. Without a terminal, or after 5 minutes, it fails with no answer.
 
+## Scheduled tasks
+
+A task is a prompt and a time. There is no iria daemon: a systemd user timer runs `iria schedule tick` once a minute, which runs what is due and exits. Linux only.
+
+```sh
+iria schedule add --name digest --prompt "Summarize today's unread mail." --weekdays 08:00
+iria schedule install                         # writes the units, then prints:
+systemctl --user daemon-reload
+systemctl --user enable --now iria-schedule.timer
+loginctl enable-linger                        # only on a server nobody logs into
+```
+
+| Command | What it does |
+| --- | --- |
+| `add --name N --prompt P <when>` | `--prompt-file path` also works. `<when>`: `--hourly <minute>`, `--daily HH:MM`, `--weekdays HH:MM` or `--weekly mon@HH:MM` |
+| `list` | Next run, last state and unread results; warns with `scheduler_idle` when the timer is not running |
+| `show <task>` | The task, its last runs and its latest result; marks them read |
+| `edit`, `pause`, `resume`, `remove` | Change a task (by name or id) |
+| `run <task>` | Run it now, unattended |
+
+**Nobody is there during a run.** It can read, search (files, web, read-only MCP tools) and write new files in `<home>/schedule/work`. Everything else is refused at once, including the shell, editing files, `fetch_content` and any MCP tool that does not declare itself read-only (memory writes too); the answer lists what is left for you to do. Credential files are not readable.
+
+**Rules:** at most one run per task per hour and 10 active tasks. One run at a time; a time that comes while its task is still running is skipped. After downtime only the latest missed time runs, marked `late`, if it is less than the period old (24 hours at most). A task pauses itself after 5 results in a row nobody read. A run is stopped after 30 minutes.
+
+Results are in `<home>/schedule/results`, their sessions in `<home>/schedule/sessions`. A new session tells you how many results are unread. The timer does not get your shell's variables (keys exported in a profile, for example); it gets `IRIA_HOME`, `PATH` and `TZ` as they were at `install`.
+
 ## Notion
 
 `extensions/notion.ts` connects the official Notion MCP server (`https://mcp.notion.com/mcp`) with `deferred` exposure. Sign in once from a session with `/mcp login notion`.

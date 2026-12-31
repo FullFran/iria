@@ -127,3 +127,17 @@ test("a task reference never lands on another task", async () => {
 	await scheduler.remove(home, other.id);
 	assert.deepEqual(read(home).tasks.map((t) => t.id), [first.id]);
 });
+
+test("moving the minute does not give a second run within the hour", async () => {
+	await scheduler.add(home, { name: "h", prompt: "p", schedule: { kind: "hourly", minute: 10 } }, now);
+	const log = [];
+	clock = at(1, 9, 10);
+	await scheduler.tick(home, { now, execute: ran(log) });
+	await scheduler.edit(home, "h", { schedule: { kind: "hourly", minute: 40 } }, now);
+	clock = at(1, 9, 40);
+	await scheduler.tick(home, { now, execute: ran(log) });
+	assert.equal(log.length, 1);
+	clock = at(1, 10, 40);
+	await scheduler.tick(home, { now, execute: ran(log) });
+	assert.equal(log.length, 2);
+});

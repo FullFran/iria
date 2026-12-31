@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
 import { runPi } from "../lib/schedule/run.mjs";
 
@@ -54,4 +54,11 @@ test("a late run tells the model when it was due", async () => {
 	assert.ok(sent.input.startsWith(task.prompt));
 	assert.match(sent.input, /2027/);
 	assert.ok(sent.argv.includes("scheduled: digest (late)"));
+});
+
+test("a relative home does not move under the run's folder", async () => {
+	const outcome = await runPi(relative(process.cwd(), home), task, Date.UTC(2027, 2, 1, 9), { cli: fakeCli(REPORT), root: "/pkg", env: {} });
+	const sent = JSON.parse(readFileSync(outcome.result, "utf8"));
+	assert.deepEqual(sent.env, ["1", home]);
+	assert.equal(sent.argv[sent.argv.indexOf("--session-dir") + 1], join(home, "schedule", "sessions"));
 });

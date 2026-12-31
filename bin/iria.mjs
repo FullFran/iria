@@ -11,6 +11,7 @@ import { buildArgs } from "../lib/args.mjs";
 import { resolveHome } from "../lib/home.mjs";
 import { runCli } from "../lib/schedule/cli.mjs";
 import { runPi } from "../lib/schedule/run.mjs";
+import { install } from "../lib/schedule/systemd.mjs";
 import { seedSettings } from "../lib/settings.mjs";
 
 const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -49,6 +50,8 @@ async function runSchedule(home, cli, argv) {
 		execute: (task, at) => runPi(home, task, at, { cli, root: PACKAGE_ROOT }),
 		out: (line) => console.log(line),
 		err: (line) => console.error(line),
+		install: () =>
+			install({ home, env: process.env, userHome: homedir(), node: process.execPath, bin: fileURLToPath(import.meta.url), out: console.log }),
 	});
 }
 

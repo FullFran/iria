@@ -75,7 +75,7 @@ loginctl enable-linger                        # only on a server nobody logs int
 | `edit`, `pause`, `resume`, `remove` | Change a task (by name or id) |
 | `run <task>` | Run it now, unattended |
 
-**Nobody is there during a run.** It can read, search (files, web, read-only MCP tools) and write new files in `<home>/schedule/work`. Everything else is refused at once, including the shell, editing files, `fetch_content` and any MCP tool that does not declare itself read-only (memory writes too); the answer lists what is left for you to do. Credential files are not readable.
+**Nobody is there during a run.** It can search the web, use MCP tools that declare themselves read-only, read the run's work folder (`<home>/schedule/work`) and the `skills/` and `prompts/` folders of iria and its home, and write new files in the work folder. Everything else is refused at once: any other file, the shell, editing, `codemode`, `fetch_content`, and MCP tools that change something (memory writes too) or take a file path. The answer lists what is left for you to do.
 
 **Rules:** at most one run per task per hour and 10 active tasks. One run at a time; a time that comes while its task is still running is skipped. After downtime only the latest missed time runs, marked `late`, if it is less than the period old (24 hours at most). A task pauses itself after 5 results in a row nobody read. A run is stopped after 30 minutes.
 

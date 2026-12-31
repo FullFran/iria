@@ -15,8 +15,13 @@ before(() => {
 	user = join(root, "user");
 	agent = join(user, ".iria", "agent");
 	work = join(agent, "schedule", "work");
-	for (const dir of [work, join(user, "notes"), join(user, ".ssh")]) mkdirSync(dir, { recursive: true });
-	for (const file of [join(agent, "auth.json"), join(user, "notes", "a.md"), join(work, "old.md")]) writeFileSync(file, "x");
+	for (const dir of [work, join(user, "notes"), join(user, ".ssh"), join(agent, "skills", "mail"), join(agent, "prompts"), join(user, "linked")]) {
+		mkdirSync(dir, { recursive: true });
+	}
+	for (const file of [join(agent, "auth.json"), join(user, "notes", "a.md"), join(work, "old.md"), join(agent, "skills", "mail", "SKILL.md"), join(user, "linked", "SKILL.md")]) {
+		writeFileSync(file, "x");
+	}
+	symlinkSync(join(user, "linked"), join(agent, "skills", "linked"));
 	symlinkSync(join(agent, "auth.json"), join(work, "innocent.txt"));
 	symlinkSync(join(user, "notes"), join(work, "out"));
 });
@@ -38,13 +43,16 @@ const blocked = async (toolName, input = {}) => {
 
 test("lets reading and preparing through", async () => {
 	for (const [name, input] of [
-		["read", { path: join(user, "notes", "a.md") }],
-		["grep", { pattern: "x", path: join(user, "notes") }],
+		["read", { path: "old.md" }],
+		["read", { path: join(agent, "skills", "mail", "SKILL.md") }],
+		["read", { path: join(agent, "skills", "linked", "SKILL.md") }],
+		["grep", { pattern: "x", path: join(agent, "skills") }],
+		["grep", { pattern: "x" }],
+		["find", { pattern: "*.md", path: join(agent, "prompts") }],
 		["ls", {}],
 		["write", { path: "draft.md" }],
 		["write", { path: "reports/today.md" }],
 		["tool_search", {}],
-		["codemode", {}],
 		["web_search", {}],
 		["mcp__mail__search", {}],
 	]) assert.equal(await blocked(name, input), false, `${name} ${input.path ?? ""}`);
@@ -63,6 +71,7 @@ test("blocks what changes or reaches others", async () => {
 		["write", { path: "notes/claude.md" }],
 		["write", { path: "out/new.md" }],
 		["write", { path: `@${join(user, "new.md")}` }],
+		["codemode", {}],
 		["fetch_content", {}],
 		["some_new_tool", {}],
 	]) assert.equal(await blocked(name, input), true, `${name} ${input.path ?? ""}`);
@@ -77,6 +86,38 @@ test("keeps credentials out of reach", async () => {
 		["grep", { pattern: "key", path: agent }],
 		["read", { path: join(user, "project", ".env.local") }],
 	]) assert.equal(await blocked(name, input), true, `${name} ${input.path}`);
+});
+
+test("reads nothing outside the work, skill and prompt folders", async () => {
+	for (const [name, input] of [
+		["read", { path: "/proc/self/environ" }],
+		["read", { path: join(agent, "web-search.json") }],
+		["read", { path: join(agent, "models.json") }],
+		["read", { path: join(agent, "schedule", "tasks.json") }],
+		["read", { path: join(user, ".git-credentials") }],
+		["read", { path: "~/.config/gh/hosts.yml" }],
+		["read", { path: join(user, "notes", "a.md") }],
+		["read", { path: "out/a.md" }],
+		["grep", { pattern: "x", path: user }],
+		["grep", { pattern: "x", path: ".." }],
+		["find", { pattern: "*", path: user }],
+		["ls", { path: "/proc" }],
+		["ls", { path: agent }],
+		["powershell", { command: "ls" }],
+		["mcp__mail__search", { path: "/etc/passwd" }],
+		["mcp__mail__search", { uri: "file:///etc/passwd" }],
+	]) assert.equal(await blocked(name, input), true, `${name} ${input.path ?? input.uri ?? ""}`);
+});
+
+test("does not search a folder that holds a credential file", async () => {
+	const secret = join(agent, "skills", "mail", ".env");
+	writeFileSync(secret, "x");
+	try {
+		assert.equal(await blocked("grep", { pattern: "x", path: join(agent, "skills") }), true);
+		assert.equal(await blocked("read", { path: secret }), true);
+	} finally {
+		rmSync(secret);
+	}
 });
 
 test("tells the model nobody is there", async () => {

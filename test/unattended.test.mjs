@@ -59,6 +59,8 @@ test("blocks what changes or reaches others", async () => {
 		["write", { path: join(user, "notes", "new.md") }],
 		["write", { path: "../tasks.json.new" }],
 		["write", { path: ".env" }],
+		["write", { path: "AGENTS.md" }],
+		["write", { path: "notes/claude.md" }],
 		["write", { path: "out/new.md" }],
 		["write", { path: `@${join(user, "new.md")}` }],
 		["fetch_content", {}],

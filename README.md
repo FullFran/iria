@@ -53,6 +53,7 @@ mv ~/.pifran ~/.iria
 - **Date:** the model is told today's date (the machine's time zone, so set `TZ` on a server that runs in UTC).
 - **Loaded tools:** when `tool_search` misses a tool the model already has, the result names it.
 - **Interrupted calls:** if a session is cut in the middle of a tool call that may change something, the model is told it may have happened and to check before repeating it.
+- **Questions:** the `question` tool lets the model ask with choices or a typed answer. Without a terminal, or after 5 minutes, it fails with no answer.
 
 ## Notion
 

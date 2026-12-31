@@ -63,6 +63,21 @@ test("refuses bad input with a code and exit 1", async () => {
 	assert.match((await cli("show", "missing")).err, /\bnot_found\b/);
 });
 
+test("refuses an unreadable prompt file, a trailing day and control characters in names", async () => {
+	for (const [args, code] of [
+		[["add", "--name", "a", "--prompt-file", join(home, "absent"), "--daily", "09:00"], "prompt_file"],
+		[["add", "--name", "a", "--prompt", "x", "--weekly", "mon@09:00@junk"], "schedule"],
+		[["add", "--name", "a\nforged | line", "--prompt", "x", "--daily", "09:00"], "name"],
+		[["add", "--name", "a\u2028b", "--prompt", "x", "--daily", "09:00"], "name"],
+		[["add", "--name", "a\u001b[2K", "--prompt", "x", "--daily", "09:00"], "name"],
+	]) {
+		const result = await cli(...args);
+		assert.equal(result.exit, 1, args.join(" "));
+		assert.match(result.err, new RegExp(`^iria schedule: ${code}:`));
+	}
+	assert.equal(read(home).tasks.length, 0);
+});
+
 test("tick runs, list counts the unread result and show reads it", async () => {
 	await add("--daily", "09:00");
 	assert.match((await cli("list")).out, /scheduler_idle/);

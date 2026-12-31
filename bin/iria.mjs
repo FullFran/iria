@@ -9,6 +9,9 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildArgs } from "../lib/args.mjs";
 import { resolveHome } from "../lib/home.mjs";
+import { runCli } from "../lib/schedule/cli.mjs";
+import { runPi } from "../lib/schedule/run.mjs";
+import { install } from "../lib/schedule/systemd.mjs";
 import { seedSettings } from "../lib/settings.mjs";
 
 const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -40,6 +43,18 @@ function piArgs() {
 	});
 }
 
+async function runSchedule(home, cli, argv) {
+	process.exitCode = await runCli(argv, {
+		home,
+		now: Date.now,
+		execute: (task, at, hooks) => runPi(home, task, at, { cli, root: PACKAGE_ROOT, ...hooks }),
+		out: (line) => console.log(line),
+		err: (line) => console.error(line),
+		install: () =>
+			install({ home, env: process.env, userHome: homedir(), node: process.execPath, bin: fileURLToPath(import.meta.url), out: console.log }),
+	});
+}
+
 function main() {
 	const { home, legacy } = resolveHome(process.env, homedir(), existsSync);
 	if (legacy) {
@@ -54,6 +69,12 @@ function main() {
 	} catch (error) {
 		console.error(error.message);
 		process.exit(1);
+	}
+
+	// `schedule` is iria's own command, not one of Pi's.
+	if (process.argv[2] === "schedule") {
+		runSchedule(home, cli, process.argv.slice(3));
+		return;
 	}
 
 	const child = spawn(process.execPath, [cli, ...piArgs()], {

@@ -47,7 +47,7 @@ async function runSchedule(home, cli, argv) {
 	process.exitCode = await runCli(argv, {
 		home,
 		now: Date.now,
-		execute: (task, at) => runPi(home, task, at, { cli, root: PACKAGE_ROOT }),
+		execute: (task, at, hooks) => runPi(home, task, at, { cli, root: PACKAGE_ROOT, ...hooks }),
 		out: (line) => console.log(line),
 		err: (line) => console.error(line),
 		install: () =>

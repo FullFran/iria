@@ -120,6 +120,14 @@ test("does not search a folder that holds a credential file", async () => {
 	}
 });
 
+test("writes through no link, dangling ones included", async () => {
+	symlinkSync(join(agent, "AGENTS.md"), join(work, "note.txt"));
+	symlinkSync(join(user, "absent"), join(work, "later"));
+	for (const path of ["note.txt", "later/new.md"]) {
+		assert.equal(await blocked("write", { path }), true, path);
+	}
+});
+
 test("tells the model nobody is there", async () => {
 	const event = { systemPromptOptions: { sections: {} } };
 	await load().emit("before_agent_start", event);

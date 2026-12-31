@@ -48,6 +48,12 @@ The package also installs a `pifran` command that runs the same launcher. While 
 mv ~/.pifran ~/.iria
 ```
 
+## Behaviour
+
+- **Date:** the model is told today's date (the machine's time zone, so set `TZ` on a server that runs in UTC).
+- **Loaded tools:** when `tool_search` misses a tool the model already has, the result names it.
+- **Interrupted calls:** if a session is cut in the middle of a tool call that may change something, the model is told it may have happened and to check before repeating it.
+
 ## Notion
 
 `extensions/notion.ts` connects the official Notion MCP server (`https://mcp.notion.com/mcp`) with `deferred` exposure. Sign in once from a session with `/mcp login notion`.

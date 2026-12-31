@@ -44,3 +44,14 @@ test("a run past its time limit is stopped and failed", async () => {
 	const outcome = await run(`process.on("SIGTERM", () => {}); setInterval(() => {}, 1000);`, { timeoutMs: 200, killAfterMs: 200 });
 	assert.equal(outcome.state, "failed");
 });
+
+test("a late run tells the model when it was due", async () => {
+	const at = Date.UTC(2027, 2, 1, 9);
+	const outcome = await run(REPORT, {});
+	assert.equal(JSON.parse(readFileSync(outcome.result, "utf8")).input, task.prompt);
+	const late = await runPi(home, { ...task, runs: [{ at, state: "running", late: true }] }, at, { cli: fakeCli(REPORT), root: "/pkg", env: {} });
+	const sent = JSON.parse(readFileSync(late.result, "utf8"));
+	assert.ok(sent.input.startsWith(task.prompt));
+	assert.match(sent.input, /2027/);
+	assert.ok(sent.argv.includes("scheduled: digest (late)"));
+});

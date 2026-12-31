@@ -18,7 +18,7 @@ afterEach(() => rmSync(root, { recursive: true, force: true }));
 test("install writes a user service and timer that call tick", () => {
 	const bin = fileURLToPath(new URL("../bin/iria.mjs", import.meta.url));
 	const home = join(root, "a home 100%");
-	const env = { ...process.env, IRIA_HOME: home, XDG_CONFIG_HOME: join(root, "config"), TZ: "Europe/Madrid" };
+	const env = { ...process.env, MAIL_TOKEN: "s3cret", IRIA_HOME: home, XDG_CONFIG_HOME: join(root, "config"), TZ: "Europe/Madrid" };
 	const out = execFileSync(process.execPath, [bin, "schedule", "install"], { env, encoding: "utf8", timeout: 30_000 });
 	const unit = (name) => readFileSync(join(root, "config", "systemd", "user", name), "utf8");
 	const service = unit("iria-schedule.service");
@@ -26,7 +26,10 @@ test("install writes a user service and timer that call tick", () => {
 	assert.ok(service.includes(`ExecStart="${process.execPath}" "${bin}" "schedule" "tick"`), service);
 	assert.ok(service.includes(`"IRIA_HOME=${join(root, "a home 100%%")}"`), service);
 	assert.ok(service.includes(`"TZ=Europe/Madrid"`), service);
+	// Secrets stay out of the unit: it only points at a file the person owns.
+	assert.ok(service.includes(`EnvironmentFile=-${join(root, "a home 100%%", "schedule.env")}\n`), service);
 	assert.match(unit("iria-schedule.timer"), /^OnCalendar=/m);
+	assert.doesNotMatch(service, /s3cret/);
 	assert.match(out, /systemctl --user enable --now iria-schedule\.timer/);
 });
 

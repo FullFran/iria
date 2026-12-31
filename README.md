@@ -79,7 +79,13 @@ loginctl enable-linger                        # only on a server nobody logs int
 
 **Rules:** at most one run per task per hour and 10 active tasks. One run at a time; a time that comes while its task is still running is skipped. After downtime only the latest missed time runs, marked `late`, if it is less than the period old (24 hours at most). A task pauses itself after 5 results in a row nobody read. A run is stopped after 30 minutes.
 
-Results are in `<home>/schedule/results`, their sessions in `<home>/schedule/sessions`. A new session tells you how many results are unread. The timer does not get your shell's variables (keys exported in a profile, for example); it gets `IRIA_HOME`, `PATH` and `TZ` as they were at `install`.
+Results are in `<home>/schedule/results`, their sessions in `<home>/schedule/sessions`. A new session tells you how many results are unread. The timer does not get your shell's variables: it gets `IRIA_HOME`, `PATH` and `TZ` as they were at `install`. An MCP server that reads a token from the environment works with `run` and fails under the timer until you add the variable, as a `NAME=value` line, to `<home>/schedule.env`:
+
+```sh
+install -m 600 /dev/null ~/.iria/agent/schedule.env   # then edit it
+```
+
+The unit only points at that file, so no secret is written into it. Run `install` again if you installed the units before this file existed.
 
 ## Notion
 

@@ -112,3 +112,18 @@ test("does not overwrite a store it cannot read", async () => {
 	writeFileSync(join(home, "schedule", "tasks.json"), "{broken");
 	await assert.rejects(add("digest"), code("store"));
 });
+
+test("a task reference never lands on another task", async () => {
+	const first = await add("first");
+	const other = await add("other");
+	for (const name of [other.id, "0123abcd"]) {
+		await assert.rejects(scheduler.edit(home, "first", { name }, now), code("name"));
+		await assert.rejects(add(name), code("name"));
+	}
+	// A store that already holds such a name: the id wins.
+	const data = read(home);
+	data.tasks[0].name = other.id;
+	writeFileSync(join(home, "schedule", "tasks.json"), JSON.stringify(data));
+	await scheduler.remove(home, other.id);
+	assert.deepEqual(read(home).tasks.map((t) => t.id), [first.id]);
+});
